@@ -1,0 +1,160 @@
+From 06c33b1864747181e7ab664f1f56dc97883d550a Mon Sep 17 00:00:00 2001
+From: Xiaoyuan Wang <174581044+XiaoyuanWang111@users.noreply.github.com>
+Date: Sun, 18 Oct 2026 22:14:52 -0700
+Subject: [PATCH 1/2] [eval] Report a macro over one tag's groups
+
+ReducerSpec.macro_tag names a tag whose groups weigh equally in
+`<accuracy>_macro`, reported with `<accuracy>_macro_stderr`. A single
+run treats the group means as independent and combines their standard
+errors; repeated runs take the spread of the per-trial macros. The two
+standard-error formulas move into helpers that the existing accuracy
+metrics share. The ConvIF source added next reports its headline this
+way, so a small item family counts as much as a large one.
+---
+ eval/contracts/eval_spec.py                |  3 ++
+ eval/execution/metrics.py                  | 61 +++++++++++++++++++---
+ tests/contracts/test_benchmark_metadata.py |  2 +-
+ 3 files changed, 59 insertions(+), 7 deletions(-)
+
+diff --git a/eval/contracts/eval_spec.py b/eval/contracts/eval_spec.py
+index e94c323..5066e39 100644
+--- a/eval/contracts/eval_spec.py
++++ b/eval/contracts/eval_spec.py
+@@ -59,6 +59,9 @@ class ReducerSpec:
+     group_weights: Mapping[str, float] = field(default_factory=dict)
+     trial_metric: str | None = "accuracy"
+     selected_trial: int | None = None
++    # Also report `<accuracy>_macro`, the unweighted mean accuracy over this tag's
++    # values, so a small group counts as much as a large one.
++    macro_tag: str | None = None
+ 
+ 
+ @dataclass(frozen=True)
+diff --git a/eval/execution/metrics.py b/eval/execution/metrics.py
+index 5c5edf1..25c26b7 100644
+--- a/eval/execution/metrics.py
++++ b/eval/execution/metrics.py
+@@ -13,6 +13,19 @@ from eval.contracts.eval_spec import ReducerSpec
+ from eval.execution.paired import PairedConditions
+ 
+ 
++def _spread_stderr(values: Sequence[float], center: float, ddof: int) -> float:
++    """Standard error of a mean over repeated runs, from the spread of the run values around it."""
++    denominator = len(values) * (len(values) - ddof)
++    return math.sqrt(sum((value - center) ** 2 for value in values) / denominator) if denominator > 0 else 0.0
++
++
++def _mean_variance(sum_of_squares: float, count: int, mean: float) -> float:
++    """Sampling variance of a mean of ``count`` observations, from their sum of squares."""
++    if count <= 1:
++        return 0.0
++    return max(0.0, sum_of_squares - count * mean**2) / (count - 1) / count
++
++
+ class SourceMetrics:
+     """Reduce scored items, trial cohorts and tagged subgroups in one place."""
+ 
+@@ -23,6 +36,7 @@ class SourceMetrics:
+         self.trials: dict[int, MeanMetrics] = defaultdict(MeanMetrics)
+         self.groups: dict[tuple[str, str], MeanMetrics] = defaultdict(MeanMetrics)
+         self.group_trials = defaultdict(lambda: defaultdict(MeanMetrics))
++        self.group_squares: dict[tuple[str, str], float] = defaultdict(float)
+         self.examples: set[str] = set()
+         self.squared_accuracy = 0.0
+         if pass_at_k and policy.trial_metric is None:
+@@ -58,6 +72,8 @@ class SourceMetrics:
+             for value in (values,) if isinstance(values, str) else values:
+                 self.groups[tag, value].add(result.grade.metrics, result.grade.weights)
+                 self.group_trials[tag, value][result.spec.trial or 0].add(result.grade.metrics, result.grade.weights)
++                if accuracy is not None:
++                    self.group_squares[tag, value] += float(accuracy) ** 2
+         if self.pass_at_k is not None:
+             self.pass_at_k.add(result)
+ 
+@@ -88,16 +104,14 @@ class SourceMetrics:
+                         for trial, value in trial_scores
+                     ],
+                 )
+-                denominator = len(accuracies) * (len(accuracies) - self.policy.repeat_ddof)
+                 if any(value is None for value in accuracies):
+                     metrics[stderr_name] = None
+                 else:
+-                    metrics[stderr_name] = math.sqrt(sum((value - accuracy) ** 2 for value in accuracies if value is not None) / denominator) if denominator > 0 else 0.0
++                    metrics[stderr_name] = _spread_stderr(accuracies, accuracy, self.policy.repeat_ddof)
+             else:
+                 observed = self.means.counts["accuracy"]
+-                variance = max(0, self.squared_accuracy - observed * accuracy ** 2) / (observed - 1) if observed > 1 else 0
+                 metrics.update(num_total=count, num_solved=accuracy * self.means.counts["accuracy"])
+-                metrics[stderr_name] = math.sqrt(variance / observed)
++                metrics[stderr_name] = math.sqrt(_mean_variance(self.squared_accuracy, observed, accuracy))
+         if "judge_failed" in self.means.sums:
+             observations = self.means.counts["judge_failed"]
+             failed = self.means.sums["judge_failed"]
+@@ -121,10 +135,11 @@ class SourceMetrics:
+                 metrics[name] = value
+                 if metric == "accuracy" and self.repeated and self.policy.group_suffix == "_avg":
+                     trials = [trial.finish()[metric] for trial in self.group_trials[tag, group].values()]
+-                    denominator = len(trials) * (len(trials) - self.policy.repeat_ddof)
+-                    metrics[f"accuracy_{group}_std_err"] = math.sqrt(sum((score - value) ** 2 for score in trials) / denominator) if denominator > 0 else 0.0
++                    metrics[f"accuracy_{group}_std_err"] = _spread_stderr(trials, value, self.policy.repeat_ddof)
+             if "accuracy" in accumulator.counts:
+                 metrics[f"count_{group}"] = accumulator.counts["accuracy"]
++        if self.policy.macro_tag is not None:
++            metrics.update(self._macro_metrics())
+         if self.policy.name == "classification":
+             correct = self.means.sums["accuracy"]
+             incorrect = self.means.sums["incorrect"]
+@@ -178,6 +193,40 @@ class SourceMetrics:
+                 metrics.update(reports["0"])
+         return {"results": {task: metrics}}
+ 
++    def _macro_metrics(self) -> dict[str, float | None]:
++        """Return the unweighted mean of the group accuracies over ``macro_tag`` and its standard error.
++
++        Repeated runs take the error from the spread of the per-trial macros. A single
++        run treats the group means as independent and combines their standard errors.
++        """
++        tag, name = self.policy.macro_tag, self.policy.accuracy
++        groups = sorted(
++            group for (group_tag, group), accumulator in self.groups.items()
++            if group_tag == tag and accumulator.counts.get("accuracy")
++        )
++        if not groups:
++            return {f"{name}_macro": None, f"{name}_macro_stderr": None}
++        scores = [self.groups[tag, group].finish()["accuracy"] for group in groups]
++        macro = sum(scores) / len(scores)
++        if self.repeated:
++            shared = set.intersection(*(set(self.group_trials[tag, group]) for group in groups))
++            trials = [
++                trial for trial in sorted(shared)
++                if all(self.group_trials[tag, group][trial].counts.get("accuracy") for group in groups)
++            ]
++            per_trial = [
++                sum(self.group_trials[tag, group][trial].finish()["accuracy"] for group in groups) / len(groups)
++                for trial in trials
++            ]
++            spread = _spread_stderr(per_trial, macro, self.policy.repeat_ddof)
++        else:
++            variance = sum(
++                _mean_variance(self.group_squares[tag, group], self.groups[tag, group].counts["accuracy"], score)
++                for group, score in zip(groups, scores, strict=True)
++            )
++            spread = math.sqrt(variance) / len(groups)
++        return {f"{name}_macro": macro, f"{name}_macro_stderr": spread}
++
+     def _last_trial_metrics(self) -> dict:
+         # Some source protocols overwrite earlier trial answers before computing
+         # their reported statistics. Select by trial index, independent of when
+diff --git a/tests/contracts/test_benchmark_metadata.py b/tests/contracts/test_benchmark_metadata.py
+index 7da16f5..68cc415 100644
+--- a/tests/contracts/test_benchmark_metadata.py
++++ b/tests/contracts/test_benchmark_metadata.py
+@@ -158,7 +158,7 @@ def test_describe_benchmarks_hides_task_route_and_preserves_full_counts():
+             "n_benchmark": 120,
+             "n_attempted": 20,
+             "source": {"dataset": "local", "split": "test", "revision": None},
+-            "reducers": [{"name": "mean", "accuracy": "accuracy", "stderr": "accuracy_stderr", "repeat_ddof": 0, "groups": {}, "group_suffix": "", "group_weights": {}, "trial_metric": "accuracy", "selected_trial": None}],
++            "reducers": [{"name": "mean", "accuracy": "accuracy", "stderr": "accuracy_stderr", "repeat_ddof": 0, "groups": {}, "group_suffix": "", "group_weights": {}, "trial_metric": "accuracy", "selected_trial": None, "macro_tag": None}],
+             "prompt_length": None, "requires_judge": False,
+         },
+         {
