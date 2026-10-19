@@ -89,7 +89,7 @@ def test_graded_answer_takes_text_after_the_last_closing_tag(turn, answer):
 
 def test_format_examples_are_admitted():
     items = load_items(Path(__file__).parents[1] / "examples" / "items.jsonl")
-    assert [admission_problems(item) for item in items] == [[], [], []]
+    assert [admission_problems(item) for item in items] == [[]] * len(items)
 
 
 def _item(near_misses):

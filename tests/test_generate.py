@@ -45,11 +45,12 @@ def test_a_run_sends_each_conversation_unchanged_and_writes_one_response_per_ite
     assert all(r["turn"].startswith("reply to ") and r["usage"]["completion_tokens"] == 5 for r in rows)
     manifest = read_jsonl(tmp_path / "responses.manifest.jsonl")
     assert [m["event"] for m in manifest] == ["start", "finish"]
-    assert (manifest[0]["served_models"], manifest[1]["written"]) == (["m", "judge-model"], 3)
+    assert (manifest[0]["served_models"], manifest[1]["written"]) == (["m", "judge-model"], len(ITEMS))
     assert _generate(endpoint, out, "--run", "greedy", *kwargs) == 0
-    assert len(endpoint.bodies()) == 3
+    assert len(endpoint.bodies()) == len(ITEMS)
     assert read_jsonl(tmp_path / "responses.manifest.jsonl")[-1] | {"seconds": 0, "time": ""} == {
-        "event": "finish", "model": "m", "run": "greedy", "written": 0, "skipped": 3, "failed": 0, "seconds": 0, "time": "",
+        "event": "finish", "model": "m", "run": "greedy", "written": 0, "skipped": len(ITEMS), "failed": 0, "seconds": 0,
+        "time": "",
     }
 
 
@@ -98,14 +99,14 @@ def test_a_failed_request_is_recorded_apart_and_a_second_invocation_fills_it_in(
     items, out = load_items(EXAMPLES), tmp_path / "responses.jsonl"
     settings = run_settings("greedy", "m", 64, None, None)
     client = Endpoint(endpoint.url, retries=2, backoff=0)
-    assert generate(items, out, client, "m", "greedy", settings, None, 4) == GenerationCounts(written=1, skipped=0, failed=2)
+    assert generate(items, out, client, "m", "greedy", settings, None, 4) == GenerationCounts(len(items) - 2, 0, 2)
     attempts = [b["messages"][0]["content"] for b in endpoint.bodies()]
     assert sum("spreadsheet" in a for a in attempts) == 3 and sum("tickets" in a for a in attempts) == 1
     failures = {f["item_id"]: (f["model"], f["run"], f["reason"]) for f in read_jsonl(tmp_path / "responses.failures.jsonl")}
     assert failures == {"exact-example-1": ("m", "greedy", "endpoint"), "source-example-1": ("m", "greedy", "endpoint")}
-    assert [r["item_id"] for r in read_jsonl(out)] == ["repair-example-1"]
+    assert {r["item_id"] for r in read_jsonl(out)}.isdisjoint(failures)
     endpoint.respond = lambda body: (200, endpoint.completion("ok"))
-    assert generate(items, out, client, "m", "greedy", settings, None, 4) == GenerationCounts(written=2, skipped=1, failed=0)
+    assert generate(items, out, client, "m", "greedy", settings, None, 4) == GenerationCounts(2, len(items) - 2, 0)
     assert sorted(r["item_id"] for r in read_jsonl(out)) == sorted(i["id"] for i in ITEMS)
 
 

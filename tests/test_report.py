@@ -116,10 +116,11 @@ def test_an_item_without_a_response_lowers_coverage(tmp_path):
     responses = tmp_path / "responses.jsonl"
     write_jsonl(responses, [{"item_id": "exact-example-1", "model": "m", "run": "greedy", "turn": "item,price_usd"}])
     families, results = load_results(EXAMPLES, responses)
-    assert len(families) == 3
+    items = len(EXAMPLES.read_text(encoding="utf-8").splitlines())
+    assert len(families) == items
     result = _report(results, families)
     rates = result.models["m"]
-    assert (rates.items, rates.missing, rates.scored_coverage) == (1, 2, pytest.approx(1 / 3))
+    assert (rates.items, rates.missing, rates.scored_coverage) == (1, items - 1, pytest.approx(1 / items))
 
 
 def test_command_line_on_the_format_examples(tmp_path):
@@ -136,5 +137,5 @@ def test_command_line_on_the_format_examples(tmp_path):
     result = json.loads(numbers.read_text(encoding="utf-8"))
     assert result["separation"] == pytest.approx(2 / 3)
     assert result["models"]["reference"]["compliance_macro"] == 1.0
-    assert result["models"]["unclosed"]["extraction_failures"] == 3
+    assert result["models"]["unclosed"]["extraction_failures"] == len(items)
     assert result["rerun"]["reference"]["changed"] == 0
