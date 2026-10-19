@@ -44,6 +44,11 @@ class Requirement:
     text: str
     check: dict[str, Any]
 
+    @property
+    def judged(self) -> bool:
+        """Whether a judge decides the requirement."""
+        return self.check["kind"] == "judge"
+
 
 @dataclass(frozen=True)
 class NearMiss:

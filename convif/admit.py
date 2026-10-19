@@ -41,7 +41,7 @@ def admission_problems(item: Item) -> list[str]:
         targeted |= failed
         if miss.content_free:
             content_free_ok |= any(r.id in failed for r in item.requirements if r.role is Role.COMPLIANCE)
-    code_checked = {r.id for r in item.requirements if r.check["kind"] != "judge"}
+    code_checked = {r.id for r in item.requirements if not r.judged}
     if code_checked - targeted:
         problems.append(f"no near miss targets {sorted(code_checked - targeted)}")
     if not content_free_ok:

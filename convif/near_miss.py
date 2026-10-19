@@ -424,7 +424,7 @@ class Candidate:
 
 
 def _code_checked(item: Item) -> list[str]:
-    return [r.id for r in item.requirements if r.check["kind"] != "judge"]
+    return [r.id for r in item.requirements if not r.judged]
 
 
 def _fails_compliance(item: Item, candidate: Candidate) -> bool:
