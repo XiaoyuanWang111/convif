@@ -21,13 +21,13 @@ def _generate(endpoint, out, *extra):
 
 
 def test_the_run_name_sets_the_sampling():
-    greedy = run_settings("greedy", "m", 64, None, None)
+    greedy = run_settings("greedy", "m", 64, None, None, None)
     assert (greedy.temperature, greedy.seed, greedy.system_sha256) == (0.0, SEED, None)
-    sampled = run_settings("sample3", "m", 64, "Be brief.", {"enable_thinking": False})
+    sampled = run_settings("sample3", "m", 64, "Be brief.", {"enable_thinking": False}, None)
     assert (sampled.temperature, sampled.seed, sampled.template_kwargs) == (0.7, SEED + 3, {"enable_thinking": False})
     assert sampled.system_sha256 is not None
     with pytest.raises(ValueError, match="sample0"):
-        run_settings("sample_1", "m", 64, None, None)
+        run_settings("sample_1", "m", 64, None, None, None)
 
 
 def test_a_run_sends_each_conversation_unchanged_and_writes_one_response_per_item(endpoint, tmp_path):
@@ -67,6 +67,15 @@ def test_a_system_instruction_comes_first_and_the_api_key_stays_in_the_header(en
     assert "test-key-123" not in (tmp_path / "responses.manifest.jsonl").read_text(encoding="utf-8")
 
 
+def test_a_reasoning_effort_is_sent_as_the_request_field_and_recorded(endpoint, tmp_path):
+    out = tmp_path / "responses.jsonl"
+    assert _generate(endpoint, out, "--run", "greedy", "--reasoning-effort", "low") == 0
+    assert _generate(endpoint, out, "--run", "rerun") == 0
+    assert [b.get("reasoning_effort") for b in endpoint.bodies()] == ["low"] * len(ITEMS) + [None] * len(ITEMS)
+    starts = [m for m in read_jsonl(tmp_path / "responses.manifest.jsonl") if m["event"] == "start"]
+    assert [m["settings"]["reasoning_effort"] for m in starts] == ["low", None]
+
+
 def test_an_endpoint_that_does_not_serve_the_model_stops_the_run_before_any_request(endpoint, tmp_path):
     out = tmp_path / "responses.jsonl"
     with pytest.raises(SystemExit):
@@ -97,7 +106,7 @@ def test_a_failed_request_is_recorded_apart_and_a_second_invocation_fills_it_in(
 
     endpoint.respond = flaky
     items, out = load_items(EXAMPLES), tmp_path / "responses.jsonl"
-    settings = run_settings("greedy", "m", 64, None, None)
+    settings = run_settings("greedy", "m", 64, None, None, None)
     client = Endpoint(endpoint.url, retries=2, backoff=0)
     assert generate(items, out, client, "m", "greedy", settings, None, 4) == GenerationCounts(len(items) - 2, 0, 2)
     attempts = [b["messages"][0]["content"] for b in endpoint.bodies()]

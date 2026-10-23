@@ -18,8 +18,8 @@ line to the manifest, and a model's run keeps the settings it started with. Run 
 responses file at a time.
 
 Usage: python -m convif.generate <items.jsonl> <responses.jsonl> --base-url URL --model NAME --run RUN
-       --max-tokens N [--label NAME] [--system-file PATH] [--template-kwargs JSON] [--api-key-env VAR]
-       [--note TEXT] [--concurrency N] [--timeout S] [--retries N]
+       --max-tokens N [--label NAME] [--system-file PATH] [--template-kwargs JSON] [--reasoning-effort LEVEL]
+       [--api-key-env VAR] [--note TEXT] [--concurrency N] [--timeout S] [--retries N]
 """
 
 from __future__ import annotations
@@ -56,6 +56,7 @@ class Settings:
     max_tokens: int
     system_sha256: str | None
     template_kwargs: dict[str, Any] | None
+    reasoning_effort: str | None
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,7 @@ class GenerationCounts:
 
 def run_settings(
     run: str, model: str, max_tokens: int, system: str | None, template_kwargs: dict[str, Any] | None,
+    reasoning_effort: str | None,
 ) -> Settings:
     """The sampling settings that a run's name implies."""
     sampled = SAMPLE_RUN.fullmatch(run)
@@ -81,6 +83,7 @@ def run_settings(
         max_tokens=max_tokens,
         system_sha256=None if system is None else text_sha256(system),
         template_kwargs=template_kwargs,
+        reasoning_effort=reasoning_effort,
     )
 
 
@@ -92,6 +95,8 @@ def request_body(item: Item, settings: Settings, system: str | None) -> dict[str
     }
     if settings.template_kwargs:
         body["chat_template_kwargs"] = settings.template_kwargs
+    if settings.reasoning_effort is not None:
+        body["reasoning_effort"] = settings.reasoning_effort
     return body
 
 
@@ -157,11 +162,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--system-file", type=Path, help="the policy's system instruction, if it has one")
     parser.add_argument("--template-kwargs", type=_json_object,
                         help='chat template arguments, such as \'{"enable_thinking": false}\'')
+    parser.add_argument("--reasoning-effort",
+                        help="the request's reasoning_effort field; vLLM's gpt-oss path reads the effort only from it")
     args = parser.parse_args(argv)
     system = args.system_file.read_text(encoding="utf-8") if args.system_file else None
     label = args.label or args.model
     try:
-        settings = run_settings(args.run, args.model, args.max_tokens, system, args.template_kwargs)
+        settings = run_settings(
+            args.run, args.model, args.max_tokens, system, args.template_kwargs, args.reasoning_effort,
+        )
         check_settings(manifest_file(args.out), label, args.run, settings)
     except ValueError as error:
         parser.error(str(error))
