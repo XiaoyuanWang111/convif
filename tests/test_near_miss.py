@@ -137,6 +137,16 @@ def test_covering_set_admits_each_example(item):
     assert admission_problems(proposed) == []
 
 
+@pytest.mark.parametrize(
+    ("item_id", "operator"), [("repair-example-1", "scripted_answer"), ("persist-example-1", "scripted_answer_1")]
+)
+def test_covering_set_starts_with_the_scripted_answer_unchanged(item_id, operator):
+    item = next(item for item in EXAMPLE_ITEMS if item.id == item_id)
+    first = covering_set(item, propose(item))[0]
+    assert (first.operator, first.answer) == (operator, item.messages[1]["content"])
+    assert any(r.role is Role.TASK and r.id in first.fails for r in item.requirements)
+
+
 def _raw_item(requirements, reference):
     return {
         "id": "t", "version": 0, "split": "example", "family": "exact_output",
