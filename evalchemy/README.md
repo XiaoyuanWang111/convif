@@ -16,8 +16,9 @@ git am --keep-non-patch /path/to/convif/evalchemy/*.patch
   with its standard error.
 - `0002` adds, under `vendor/evalchemy`, the `convif` grader
   (`eval/graders/convif.py` and `eval/graders/convif_checks.py`), the ConvIF
-  source with the three format examples, the `convif` extra, and 24 tests in
-  `tests/graders/test_convif.py`.
+  source with the three format examples, the `convif` extra, and 37 tests in
+  `tests/graders/test_convif.py`. Its checks follow the prototype's
+  `convif/checks.py`, and its graded text the prototype's `convif/answer.py`.
 
 The source's headline metric is `compliance_macro`, the compliance rate
 averaged over item families. The source has no judge, so it refuses to load a
