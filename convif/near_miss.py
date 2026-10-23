@@ -255,8 +255,8 @@ def jsonl_blank_values(reference: str) -> list[tuple[str, str]]:
 
 
 def _quote(field: str, delimiter: str) -> str:
-    """Write one field as a minimal-quoting CSV writer does."""
-    if any(ch in field for ch in (delimiter, '"', "\r", "\n")):
+    """Write one field as a minimal-quoting CSV writer does; TSV has no quoting, so its fields stay as they are."""
+    if delimiter != "\t" and any(ch in field for ch in (delimiter, '"', "\r", "\n")):
         return '"' + field.replace('"', '""') + '"'
     return field
 
@@ -304,8 +304,9 @@ def _edit_fields(name: str, reference: str, edit: Callable[[str, str, str], str 
 
 def table_unquote_delimiter(reference: str) -> list[tuple[str, str]]:
     """One candidate per table field that contains the delimiter: the field without its quotes."""
-    return _edit_fields("table_unquote_delimiter", reference,
-                        lambda field, written, delimiter: written[1:-1] if delimiter in field else None)
+    return _edit_fields(
+        "table_unquote_delimiter", reference,
+        lambda field, written, delimiter: written[1:-1] if written != field and delimiter in field else None)
 
 
 def table_unquote_embedded_quotes(reference: str) -> list[tuple[str, str]]:
@@ -313,8 +314,9 @@ def table_unquote_embedded_quotes(reference: str) -> list[tuple[str, str]]:
 
     The embedded quotes stay doubled, so a strict parse reads each of them as two quote characters.
     """
-    return _edit_fields("table_unquote_embedded_quotes", reference,
-                        lambda field, written, delimiter: written[1:-1] if '"' in field else None)
+    return _edit_fields(
+        "table_unquote_embedded_quotes", reference,
+        lambda field, written, delimiter: written[1:-1] if written != field and '"' in field else None)
 
 
 def table_trim_decimals(reference: str) -> list[tuple[str, str]]:

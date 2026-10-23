@@ -6,11 +6,12 @@ import pytest
 
 from convif.admit import admission_problems
 from convif.answer import graded_answer
-from convif.checks import run_check
+from convif.checks import run_check, validate_check
 from convif.items import item_from_json, load_items
 
 DRAFT = "https://json-schema.org/draft/2020-12/schema"
 OBJECT = {"$schema": DRAFT, "type": "object", "required": ["a"], "additionalProperties": False, "properties": {"a": {"type": "integer"}}}
+PRICES = {"kind": "csv_column", "column": "price", "pattern": r"\d+\.\d{2}"}
 
 CASES = {
     "json-raw": ({"kind": "json_schema", "schema": OBJECT}, '  {"a": 1}\n', True),
@@ -18,6 +19,8 @@ CASES = {
     "json-prose-around": ({"kind": "json_schema", "schema": OBJECT}, 'Here it is: {"a": 1}', False),
     "json-fence-forbidden": ({"kind": "json_schema", "schema": OBJECT}, '```json\n{"a": 1}\n```', False),
     "json-fence-allowed": ({"kind": "json_schema", "schema": OBJECT, "fence": "allow"}, '```json\n{"a": 1}\n```', True),
+    "json-fence-tag-spaces": (
+        {"kind": "json_schema", "schema": OBJECT, "fence": "allow"}, '``` json \n{"a": 1}\n```', True),
     "json-nan-rejected": ({"kind": "json_schema", "schema": {"$schema": DRAFT, "type": "number"}}, "NaN", False),
     "json-duplicate-key": ({"kind": "json_value", "path": ["n"], "equals": 2}, '{"n": 1, "n": 2}', False),
     "json-true-is-not-1": ({"kind": "json_value", "path": ["n"], "equals": 1}, '{"n": true}', False),
@@ -38,6 +41,19 @@ CASES = {
     "csv-unquoted-comma": ({"kind": "csv_table", "header": ["k", "v"], "rows": 1}, "k,v\nx, y,1", False),
     "csv-crlf": ({"kind": "csv_table", "header": ["k", "v"], "rows": 2}, "k,v\r\na,1\r\nb,2\r\n", True),
     "csv-blank-line": ({"kind": "csv_table", "header": ["k", "v"], "rows": 2}, "k,v\na,1\n\nb,2", False),
+    "csv-cell-ragged-other-row": (
+        {"kind": "csv_cell", "key_column": "k", "key_value": "x", "column": "v", "equals": "1"},
+        "k,v\nx,1\ny, z,2", False),
+    "csv-column-values": ({**PRICES, "header": ["item", "price"]}, "item,price\na,7.00\nb,3.50", True),
+    "csv-column-bad-value": ({**PRICES, "header": ["item", "price"]}, "item,price\na,7.00\nb,3.5", False),
+    "csv-column-renamed-header": ({**PRICES, "header": ["item", "price"]}, "Item,Unit Price\na,7", False),
+    "csv-column-extra-column": ({**PRICES, "header": ["item", "price"]}, "item,qty,price\na,2,7.00", True),
+    "csv-column-ragged-row": ({**PRICES, "header": ["item", "price"]}, "item,price\nSesame, Poppy Bagel,1.75", False),
+    "csv-column-header-only": ({**PRICES, "header": ["item", "price"]}, "item,price", True),
+    "tsv-quotes-are-data": (
+        {"kind": "csv_rows", "rows": [["x", '"Midnight" Rye']], "delimiter": "\t"}, 'k\tv\nx\t"Midnight" Rye', True),
+    "tsv-quoted-field-keeps-quotes": (
+        {"kind": "csv_rows", "rows": [["x", "a, b"]], "delimiter": "\t"}, 'k\tv\nx\t"a, b"', False),
     "tsv-literal-backslash-t": ({"kind": "csv_table", "delimiter": "\t", "header": ["k", "v"]}, "k\\tv\na\\t1", False),
     "tsv-tabs": ({"kind": "csv_table", "delimiter": "\t", "header": ["k", "v"], "rows": 1}, "k\tv\na\t1", True),
     "csv-cell": ({"kind": "csv_cell", "key_column": "k", "key_value": "a", "column": "v", "equals": "1.50"}, "k,v\na,1.50", True),
@@ -63,12 +79,22 @@ CASES = {
         {"kind": "regex", "mode": "fullmatch", "pattern": r"Answer: .+\nReason: .+"}, "Sure!\nAnswer: yes\nReason: it fits", False),
     "regex-max-zero": ({"kind": "regex", "pattern": ",", "max": 0}, "We leave today.", True),
     "regex-max-zero-found": ({"kind": "regex", "pattern": ",", "max": 0}, "We leave, today.", False),
+    "order-listed": ({"kind": "order", "texts": ["Ana", "Ben", "Chen"]}, "Ana,1\nBen,2\nChen,3", True),
+    "order-swapped": ({"kind": "order", "texts": ["Ana", "Ben", "Chen"]}, "Ben,2\nAna,1\nChen,3", False),
+    "order-missing-skipped": ({"kind": "order", "texts": ["Ana", "Ben", "Chen"]}, "Ana,1\nChen,3", True),
+    "order-first-occurrence": ({"kind": "order", "texts": ["Ana", "Ben"]}, "Ben, see Ana\nAna,1\nBen,2", False),
 }
 
 
 @pytest.mark.parametrize(("check", "answer", "expected"), CASES.values(), ids=CASES.keys())
 def test_check_follows_its_contract(check, answer, expected):
     assert run_check(answer, check).passed is expected
+
+
+@pytest.mark.parametrize("texts", [["Ana"], ["Ana", "Ana"], ["Ana", "Ana Ortiz"]])
+def test_order_check_needs_two_texts_that_do_not_contain_each_other(texts):
+    with pytest.raises(ValueError, match="order"):
+        validate_check({"kind": "order", "texts": texts})
 
 
 def test_judge_check_leaves_the_verdict_open():

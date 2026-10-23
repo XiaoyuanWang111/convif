@@ -72,7 +72,6 @@ CASES = {
     "jsonl-merge-lines": (jsonl_merge_lines, '{"a": 1}\n{"a": 2}', ['{"a": 1} {"a": 2}']),
     "jsonl-blank-values": (jsonl_blank_values, '{"a": "x"}\n{"a": "y"}', ['{"a": ""}\n{"a": ""}']),
     "csv-unquote-delimiter": (table_unquote_delimiter, 'k,v\n"x, y",1', ["k,v\nx, y,1"]),
-    "tsv-unquote-delimiter": (table_unquote_delimiter, 'k\tv\n"x\ty"\t1', ["k\tv\nx\ty\t1"]),
     "csv-unquote-embedded-quotes": (table_unquote_embedded_quotes, 'k,v\n"say ""hi""",1', ['k,v\nsay ""hi"",1']),
     "csv-trim-decimals": (table_trim_decimals, "k,v\na,3.00\nb,4.50\nc,5.25\nd,100", [
         "k,v\na,3\nb,4.50\nc,5.25\nd,100", "k,v\na,3.00\nb,4.5\nc,5.25\nd,100"]),
@@ -107,6 +106,7 @@ NOT_APPLICABLE = {
     "table-on-prose-with-commas": (TABLE_OPERATORS, "Yes, I agree.\nNo, I do not."),
     "table-on-one-row": (TABLE_OPERATORS, "k,v"),
     "tsv-on-csv": ([tsv_tabs_to_spaces, tsv_literal_tabs], "k,v\na,1"),
+    "unquote-on-tsv-quotes": ([table_unquote_delimiter, table_unquote_embedded_quotes], 'k\tv\n"x"\t1'),
     "strip-without-outer-space": ([text_strip], "x"),
     "case-without-letters": ([json_change_case], '{"a": "2026-10-24"}'),
 }
