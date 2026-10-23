@@ -108,6 +108,8 @@ def test_judge_check_leaves_the_verdict_open():
     ("<think>a</think>b<think>reopens", None),
     ("<|start_think|>plan<|end_think|>Final", "Final"),
     ("plain answer", "plain answer"),
+    ("<think>a\u202fb</think>25\u202fkg on floor\u00a02, pet\u2011friendly", "25 kg on floor 2, pet-friendly"),
+    ("\u2212 3\u2013 4", "\u2212 3\u2013 4"),
 ])
 def test_graded_answer_takes_text_after_the_last_closing_tag(turn, answer):
     assert graded_answer(turn) == answer
