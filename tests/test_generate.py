@@ -30,6 +30,19 @@ def test_the_run_name_sets_the_sampling():
         run_settings("sample_1", "m", 64, None, None, None)
 
 
+
+def test_an_as_sent_run_leaves_the_sampling_to_the_server(endpoint, tmp_path):
+    as_sent = run_settings("as_sent1", "m", 64, None, None, None)
+    assert (as_sent.temperature, as_sent.seed) == (None, None)
+    with pytest.raises(ValueError, match="as_sent0"):
+        run_settings("as_sent", "m", 64, None, None, None)
+    out = tmp_path / "responses.jsonl"
+    assert _generate(endpoint, out, "--run", "as_sent0") == 0
+    bodies = endpoint.bodies()
+    assert len(bodies) == len(ITEMS) and all("temperature" not in b and "seed" not in b for b in bodies)
+    settings = read_jsonl(tmp_path / "responses.manifest.jsonl")[0]["settings"]
+    assert (settings["temperature"], settings["seed"]) == (None, None)
+
 def test_a_run_sends_each_conversation_unchanged_and_writes_one_response_per_item(endpoint, tmp_path):
     endpoint.respond = lambda body: (200, endpoint.completion("reply to " + body["messages"][-1]["content"][:20]))
     out, kwargs = tmp_path / "responses.jsonl", ["--template-kwargs", '{"enable_thinking": false}']
