@@ -37,6 +37,9 @@ CASES = {
     "json-value-missing": ({"kind": "json_value", "path": ["x", 5], "equals": "b"}, '{"x": ["a", "b"]}', False),
     "jsonl-count": ({"kind": "jsonl_schema", "schema": OBJECT, "lines": 2}, '{"a": 1}\n{"a": 2}', True),
     "jsonl-bad-line": ({"kind": "jsonl_schema", "schema": OBJECT}, '{"a": 1}\n{"a": "x"}', False),
+    "jsonl-blank-line-skipped": ({"kind": "jsonl_schema", "schema": OBJECT, "lines": 2}, '{"a": 1}\n\n{"a": 2}', True),
+    "jsonl-values-spaces-line-skipped": (
+        {"kind": "jsonl_values", "values": [{"a": 1}, {"a": 2}]}, '{"a": 1}\n  \n{"a": 2}', True),
     "csv-quoted-comma": ({"kind": "csv_table", "header": ["k", "v"], "rows": 1}, 'k,v\n"x, y",1', True),
     "csv-unquoted-comma": ({"kind": "csv_table", "header": ["k", "v"], "rows": 1}, "k,v\nx, y,1", False),
     "csv-crlf": ({"kind": "csv_table", "header": ["k", "v"], "rows": 2}, "k,v\r\na,1\r\nb,2\r\n", True),
