@@ -60,7 +60,9 @@ A requirement about every one of something (every price, every line, every name)
 answer has none of them.
 
 An answer, or a conversation turn, is exactly the text between its BEGIN and END lines. The line break
-right after BEGIN and the line break right before END are not part of it.
+right after BEGIN and the line break right before END are not part of it. Neither is blank space at the
+very start or end of an answer, the spaces and line breaks before its first visible character and after
+its last: a reader does not see them, so every requirement reads the answer without them.
 """
 
 
