@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from convif.items import Role, item_from_json
-from convif.report import RerunNoise, _format, load_results, main, report
+from convif.report import RerunNoise, _format, load_results, macro_difference, main, report
 from convif.score import Outcome, TurnOutcome, grade_turn
 from support import judged_item, write_jsonl
 
@@ -58,6 +58,16 @@ def test_separation_counts_pairs_whose_paired_interval_excludes_zero():
     assert pairs["all", "none"].excludes_zero and pairs["none", "same"].excludes_zero
     assert (pairs["all", "same"].difference, pairs["all", "same"].excludes_zero) == (0.0, False)
     assert result.separation == pytest.approx(2 / 3)
+
+
+def test_a_difference_that_cancels_across_families_is_exactly_zero():
+    # In floating point the four family terms 3/25, -2/25, -1/25 and 0 average to -1.7e-18, which would make an
+    # interval ending there exclude zero.
+    def family(ahead, behind):
+        return [(True, False)] * ahead + [(False, True)] * behind + [(False, False)] * (25 - ahead - behind)
+
+    groups = {"a": family(3, 0), "b": family(0, 2), "c": family(0, 1), "d": family(0, 0)}
+    assert macro_difference(groups) == 0.0
 
 
 def test_rerun_and_sampling_noise():

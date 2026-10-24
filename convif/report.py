@@ -27,6 +27,7 @@ import argparse
 import dataclasses
 import itertools
 import json
+import math
 import random
 import statistics
 import sys
@@ -118,12 +119,21 @@ def by_family(values: dict[str, T], families: dict[str, str]) -> dict[str, list[
     return dict(sorted(groups.items()))
 
 
+def mean_of_rates(rates: list[tuple[int, int]]) -> float:
+    """The mean of the rates given as (numerator, denominator), summed exactly and rounded once at the end."""
+    common = math.lcm(*(denominator for _, denominator in rates))
+    return sum(numerator * (common // denominator) for numerator, denominator in rates) / (common * len(rates))
+
+
 def macro(groups: dict[str, list[bool]]) -> float:
-    return statistics.fmean(sum(passes) / len(passes) for passes in groups.values())
+    return mean_of_rates([(sum(passes), len(passes)) for passes in groups.values()])
 
 
 def macro_difference(groups: dict[str, list[tuple[bool, bool]]]) -> float:
-    return statistics.fmean((sum(a for a, _ in pairs) - sum(b for _, b in pairs)) / len(pairs) for pairs in groups.values())
+    """Exact until the final rounding, so a difference that is zero is 0.0, never a rounding error on either side."""
+    return mean_of_rates(
+        [(sum(a for a, _ in pairs) - sum(b for _, b in pairs), len(pairs)) for pairs in groups.values()]
+    )
 
 
 def bootstrap_interval(
