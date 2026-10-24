@@ -2,12 +2,12 @@
 
 Two commits that add ConvIF as a source in Marin's vendored Evalchemy,
 `vendor/evalchemy` in [marin-community/marin](https://github.com/marin-community/marin).
-They apply to Marin `2d9bb82` with `git am`; `--keep-non-patch` keeps the
+They apply to Marin `57e6418` with `git am`; `--keep-non-patch` keeps the
 `[evals]` prefix in the commit subjects:
 
 ```bash
 git clone https://github.com/marin-community/marin && cd marin
-git checkout 2d9bb829d879230390ef06a4b9786c7afa060a85
+git checkout 57e6418017bcd4b3d07fc280975faa30bd9b6787
 git am --keep-non-patch /path/to/convif/evalchemy/*.patch
 ```
 

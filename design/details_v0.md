@@ -3,7 +3,7 @@
 Details behind [design_v0.md](design_v0.md). The [README](../README.md)
 describes the prototype in this repository. [evalchemy/](../evalchemy/README.md)
 has an Evalchemy source as patches on Marin's vendored Evalchemy
-(`vendor/evalchemy` at Marin `2d9bb82`). It runs the same
+(`vendor/evalchemy` at Marin `57e6418`). It runs the same
 code checks and has no judge, so it refuses to load a file that has a judged
 requirement.
 

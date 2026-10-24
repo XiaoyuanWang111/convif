@@ -1,4 +1,4 @@
-From 4de4be1503dc2907dfd0e7d89d78ff6bdc637f2e Mon Sep 17 00:00:00 2001
+From b4e8376e342cc09cd1135a8f9dcc096d6dda3b86 Mon Sep 17 00:00:00 2001
 From: Xiaoyuan Wang <174581044+XiaoyuanWang111@users.noreply.github.com>
 Date: Sun, 18 Oct 2026 22:14:52 -0700
 Subject: [PATCH 1/2] [evals] Report a macro over one tag's groups
@@ -17,10 +17,10 @@ way, so a small item family counts as much as a large one.
  3 files changed, 59 insertions(+), 7 deletions(-)
 
 diff --git a/vendor/evalchemy/eval/contracts/eval_spec.py b/vendor/evalchemy/eval/contracts/eval_spec.py
-index e94c323..5066e39 100644
+index dda9e01..e5ef2b9 100644
 --- a/vendor/evalchemy/eval/contracts/eval_spec.py
 +++ b/vendor/evalchemy/eval/contracts/eval_spec.py
-@@ -59,6 +59,9 @@ class ReducerSpec:
+@@ -61,6 +61,9 @@ class ReducerSpec:
      group_weights: Mapping[str, float] = field(default_factory=dict)
      trial_metric: str | None = "accuracy"
      selected_trial: int | None = None
