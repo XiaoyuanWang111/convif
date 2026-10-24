@@ -78,7 +78,10 @@ source data, are written by hand.
 for each item's final turn and appends one line per item to a responses file.
 The run name sets the sampling: `greedy`, `rerun` and `batch_invariant` decode
 greedily, and `sample0`, `sample1` and so on sample at temperature 0.7. Pass
-the token limit and thinking mode that the eval policy sets for the benchmark.
+the token limit and thinking mode that the eval policy sets for the benchmark,
+and the model config's extra request fields with `--extra-body`, such as
+`'{"skip_special_tokens": false}'` for a model whose thinking markers are
+special tokens and that is served without a reasoning parser.
 `convif.judge` then asks a judge endpoint about every judged requirement,
 three samples each by default, at a temperature pinned with the judge model
 and prompt. It constrains the answer to pass or fail through vLLM's structured

@@ -107,6 +107,7 @@ def test_judge_check_leaves_the_verdict_open():
     ("<think>never closes", None),
     ("<think>a</think>b<think>reopens", None),
     ("<|start_think|>plan<|end_think|>Final", "Final"),
+    ("Draft rows. Wait, redo them.<|end_think|>item,qty", "item,qty"),
     ("plain answer", "plain answer"),
     ("<think>a\u202fb</think>25\u202fkg on floor\u00a02, pet\u2011friendly", "25 kg on floor 2, pet-friendly"),
     ("\u2212 3\u2013 4", "\u2212 3\u2013 4"),

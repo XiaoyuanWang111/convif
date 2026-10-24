@@ -76,6 +76,39 @@ def test_a_reasoning_effort_is_sent_as_the_request_field_and_recorded(endpoint, 
     assert [m["settings"]["reasoning_effort"] for m in starts] == ["low", None]
 
 
+def test_extra_body_fields_are_sent_and_recorded_and_belong_to_the_run(endpoint, tmp_path):
+    out, extra = tmp_path / "responses.jsonl", ["--extra-body", '{"skip_special_tokens": false}']
+    assert _generate(endpoint, out, "--run", "greedy", *extra) == 0
+    assert {b["skip_special_tokens"] for b in endpoint.bodies()} == {False}
+    starts = [m for m in read_jsonl(tmp_path / "responses.manifest.jsonl") if m["event"] == "start"]
+    assert starts[0]["settings"]["extra_body"] == {"skip_special_tokens": False}
+    with pytest.raises(SystemExit):
+        _generate(endpoint, out, "--run", "greedy")
+    assert _generate(endpoint, out, "--run", "rerun") == 0
+    assert "skip_special_tokens" not in endpoint.bodies()[-1]
+
+
+def test_extra_body_may_not_replace_a_field_the_generator_sets(endpoint, tmp_path):
+    with pytest.raises(SystemExit):
+        _generate(endpoint, tmp_path / "responses.jsonl", "--run", "greedy", "--extra-body", '{"temperature": 1.0}')
+    assert endpoint.bodies() == []
+
+
+def test_a_run_started_before_a_setting_existed_takes_its_default(endpoint, tmp_path):
+    out, manifest = tmp_path / "responses.jsonl", tmp_path / "responses.manifest.jsonl"
+    assert _generate(endpoint, out, "--run", "greedy") == 0
+    entries = read_jsonl(manifest)
+    for entry in entries:
+        entry.get("settings", {}).pop("extra_body", None)
+    manifest.write_text("".join(json.dumps(entry) + "\n" for entry in entries), encoding="utf-8")
+    rows = out.read_text(encoding="utf-8").splitlines(keepends=True)
+    out.write_text("".join(rows[1:]), encoding="utf-8")
+    assert _generate(endpoint, out, "--run", "greedy") == 0
+    assert len(read_jsonl(out)) == len(ITEMS)
+    with pytest.raises(SystemExit):
+        _generate(endpoint, out, "--run", "greedy", "--extra-body", '{"skip_special_tokens": false}')
+
+
 def test_an_endpoint_that_does_not_serve_the_model_stops_the_run_before_any_request(endpoint, tmp_path):
     out = tmp_path / "responses.jsonl"
     with pytest.raises(SystemExit):
