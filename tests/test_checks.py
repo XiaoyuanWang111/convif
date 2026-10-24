@@ -58,6 +58,14 @@ CASES = {
     "tsv-tabs": ({"kind": "csv_table", "delimiter": "\t", "header": ["k", "v"], "rows": 1}, "k\tv\na\t1", True),
     "csv-cell": ({"kind": "csv_cell", "key_column": "k", "key_value": "a", "column": "v", "equals": "1.50"}, "k,v\na,1.50", True),
     "csv-cell-duplicate-key": ({"kind": "csv_cell", "key_column": "k", "key_value": "a", "column": "v", "equals": "1"}, "k,v\na,1\na,1", False),
+    "csv-cell-renamed-header": (
+        {"kind": "csv_cell", "key_column": "k", "key_value": "b", "column": "v", "equals": "2", "header": ["k", "v"]},
+        "a,1\nb,2", True),
+    "csv-cell-renamed-header-undeclared": (
+        {"kind": "csv_cell", "key_column": "k", "key_value": "b", "column": "v", "equals": "2"}, "a,1\nb,2", False),
+    "csv-cell-renamed-header-other-width": (
+        {"kind": "csv_cell", "key_column": "k", "key_value": "b", "column": "v", "equals": "2", "header": ["k", "v"]},
+        "a,1,x\nb,2,y", False),
     "exact-outer-space": ({"kind": "exact_text", "expected": "11"}, " 11\n", True),
     "exact-no-normalize": ({"kind": "exact_text", "expected": "11", "normalize": "none"}, " 11\n", False),
     "contains-exact": ({"kind": "contains_exact", "text": "keep me"}, "x keep me y", True),
@@ -95,6 +103,13 @@ def test_check_follows_its_contract(check, answer, expected):
 def test_order_check_needs_two_texts_that_do_not_contain_each_other(texts):
     with pytest.raises(ValueError, match="order"):
         validate_check({"kind": "order", "texts": texts})
+
+
+@pytest.mark.parametrize("name", ["key_column", "column"])
+def test_csv_cell_header_must_name_both_columns(name):
+    check = {"kind": "csv_cell", "key_column": "k", "key_value": "a", "column": "v", "equals": "1", "header": ["k", "v"]}
+    with pytest.raises(ValueError, match="not in the header"):
+        validate_check({**check, name: "x"})
 
 
 def test_judge_check_leaves_the_verdict_open():

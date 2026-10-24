@@ -16,7 +16,7 @@ git am --keep-non-patch /path/to/convif/evalchemy/*.patch
   with its standard error.
 - `0002` adds, under `vendor/evalchemy`, the `convif` grader
   (`eval/graders/convif.py` and `eval/graders/convif_checks.py`), the ConvIF
-  source with the three format examples, the `convif` extra, and 37 tests in
+  source with the three format examples, the `convif` extra, and 39 tests in
   `tests/graders/test_convif.py`. Its checks follow the prototype's
   `convif/checks.py`, and its graded text the prototype's `convif/answer.py`.
 
