@@ -1,0 +1,4 @@
+﻿100 items; 485 distinct real replies in 100 items have current labels from both labelers
+replies whose latest labels disagree with a final check: 0
+replies labeled only under earlier texts: 0
+items without a current real-reply label: []

@@ -1,0 +1,6 @@
+as-sent content: 58.0 vs 42.0, difference +16.0 [+10.3, +22.0]; only A 66, only B 18
+greedy content: 50.3 vs 41.0, difference +9.3 [+3.3, +15.3]; only A 61, only B 33
+rerun content: 45.7 vs 41.0, difference +4.7 [-1.3, +10.7]; only A 50, only B 36
+as-sent combine: 25.3 vs 42.0, difference -16.7 [-22.3, -11.3]; only A 14, only B 64
+greedy combine: 25.0 vs 41.0, difference -16.0 [-21.7, -10.3]; only A 17, only B 65
+rerun combine: 26.3 vs 41.0, difference -14.7 [-20.7, -8.7]; only A 21, only B 65

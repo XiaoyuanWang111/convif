@@ -1,0 +1,166 @@
+=== Grug-67B-A2B-Merge-Campaign2-DARE-TIES-02-2026.10.10
+---
+license: openmdw-1.1
+library_name: transformers
+pipeline_tag: text-generation
+base_model:
+- open-athena/Grug-67B-A2B-Antidoom-RLVR1-Step12-2026.10.02
+- open-athena/Snowball-67B-A2B-10T-Mixed-RLVR-Sync-Step92
+- open-athena/Grug-67B-A2B-Antidoom-RLVR1-Reference-KL-Step20-2026.10.04
+base_model_relation: merge
+tags:
+- model-merging
+- mixture-of-experts
+- dare-ties
+---
+
+# Grug 67B A2B — Campaign 2 DARE-TIES-02
+
+Research artifact. This model has not been properly tested or evaluated and is not necessarily secure. Use at your own risk in production settings.
+
+This is the `dare-ties-02` checkpoint from the second Snowball/Grug model-merging campaign. It transfers specialist updates into the Base checkpoint while preserving **93.96% of Base scalar weights bit-for-bit**. The measured changed fraction is 6.037362616948686%, within the campaign's 25% cap.
+
+| Fixed-policy benchmark | Score (%) |
+| --- | ---: |
+| NUPA, fixed 200-task subset | 0.00 |
+| BFCL-Parity/Pi | 45.53 |
+| Sum | 45.53 |
+
+NUPA scored all 200 tasks; BFCL scored all 123 trials. The NUPA zero received the required ten-trace review. These are development benchmark results, not held-out evidence. Non-target capability retention was not evaluated for this checkpoint.
+
+The merge applies DARE-TIES within the fixed R25 routed-expert support (1,705 expert blocks). DARE keep density is 0.20, TIES trimming density is 0.20, the NUPA/BFCL delta coefficients are 0.50/0.50, the scale is 1.00, and the random seed is 0. Outside the selected support, weights are copied from Base unchanged. Tokenizer, chat template, model configuration, tensor names, dtypes and shard layout are unchanged from Base.
+
+Parent checkpoints are pinned as follows:
+
+- **Base**: [open-athena/Grug-67B-A2B-Antidoom-RLVR1-Step12-2026.10.02](https://huggingface.co/open-athena/Grug-67B-A2B-Antidoom-RLVR1-Step12-2026.10.02/tree/50fe2f488aee7730bbccc721024b35229075602e) at `50fe2f488aee7730bbccc721024b35229075602e`.
+- **NUPA**: [open-athena/Snowball-67B-A2B-10T-Mixed-RLVR-Sync-Step92](https://huggingface.co/open-athena/Snowball-67B-A2B-10T-Mixed-RLVR-Sync-Step92/tree/fdc3c3c5fff489d3fb04dcbc2387c179b1bf3fab) at `fdc3c3c5fff489d3fb04dcbc2387c179b1bf3fab`.
+- **BFCL**: [open-athena/Grug-67B-A2B-Antidoom-RLVR1-Reference-KL-Step20-2026.10.04](https://huggingface.co/open-athena/Grug-67B-A2B-Antidoom-RLVR1-Reference-KL-Step20-2026.10.04/tree/fd07ef0f2b78a83099a0042e59c00de986e7b647) at `fd07ef0f2b78a83099a0042e59c00de986e7b647`.
+
+[Merge provenance and file hashes](merge-provenance.json) contain the exact support, merge parameters and SHA256 hashes of all 48 source files. All 48 source files are published unchanged; this model card, the license and merge provenance are publication additions. The inherited `.cache_metadata.json` and `.marinskyrl-model-manifest.json` describe Base's original cache identity and remain unchanged for source fidelity; use `merge-provenance.json` to verify this merged checkpoint's files.
+
+Licensed under [OpenMDW 1.1](LICENSE).
+
+
+We release our tools to the public with the intent that they are used safely, ethically, and responsibly. They are meant to contribute to the public's understanding of science, and aid in its advancement. By using this Marin model, you agree to comply with all applicable law.
+=== Grug-67B-A2B-Datakit-SFT-262K-2026.09.21
+---
+license: openmdw-1.1
+pipeline_tag: text-generation
+tags:
+  - marin
+  - grug
+  - mixture-of-experts
+  - sft
+  - reasoning
+  - tool-use
+---
+
+# Grug 67B A2B Datakit SFT 262K — Special-token learning rate
+
+> **Research artifact. This model has not been properly tested or evaluated and is not validated for production use.** The 262K context length is a configuration value; long-context performance remains untested.
+
+This repository contains a BF16 Grug mixture-of-experts checkpoint after supervised fine-tuning (SFT) on the agentic and reasoning mixture specified below. Long-context pretraining replay supplied 20% of scheduled token positions.
+
+## Training data
+
+The run scheduled 67,108,864,000 token positions: 1,000 updates × 256 packed sequences × 262,144 tokens. The fixed mixture assigned 53,687,091,200 positions (80%) to SFT and 13,421,772,800 positions (20%) to long-context pretraining replay. It selected 203 SFT leaf sources. Sources smaller than one sample in a 64,000-sample mixture block were placed in a pooled component so they remained sampleable.
+
+The SFT allocation by source family was:
+
+| Source family | Allocated SFT tokens | Share of the complete run |
+| --- | ---: | ---: |
+| `nemotron_sft_v3` | 36,794,071,444 | 54.827439% |
+| `open_swe_traces` | 5,070,685,440 | 7.555910% |
+| `superior-reasoning` | 3,594,385,286 | 5.356051% |
+| `penfever-traces` | 1,528,897,822 | 2.278235% |
+| `massive_function_calling` | 1,521,205,631 | 2.266773% |
+| `synthetic-1` | 1,521,205,631 | 2.266773% |
+| `coderforge` | 1,305,253,275 | 1.944979% |
+| `openthoughts4-code-glm-5.2-n4` | 1,014,137,088 | 1.511182% |
+| `nemotron-terminal` | 879,083,437 | 1.309936% |
+| `numinamath-1.5` | 179,420,301 | 0.267357% |
+| `ultrachat-persona-conversations` | 163,778,531 | 0.244049% |
+| `agenttrove-glm53-compactions` | 95,601,464 | 0.142457% |
+| `wildchat-glm53-format-completions` | 9,506,138 | 0.014165% |
+| `glm-5.2-kernelgym-rollouts` | 8,154,853 | 0.012152% |
+| `synthetic-misconceptions-conversations` | 1,704,859 | 0.002540% |
+| Long-context pretraining replay | 13,421,772,800 | 20.000000% |
+
+[`training_data_mix.json`](training_data_mix.json) is the exact machine-readable specification. It records all 203 SFT leaf allocations, the excluded-source list, the replay recipe, and the 356 top-level weights saved in the finished W&B run. The checked in allocation and the W&B configuration agree for every unpooled SFT source; the pooled SFT weight also agrees exactly.
+
+## Model and provenance
+
+| Property | Value |
+| --- | --- |
+| Architecture | `GrugMoeForCausalLM` (`grug_moe`) |
+| Parameters | 67,078,882,816 total; approximately 2B active non-embedding parameters per token |
+| Experts | 256 routed experts, top-4 routing, plus a shared expert |
+| Layers / hidden size | 26 / 2,560 |
+| Attention heads / KV heads | 20 / 5 |
+| Vocabulary size | 128,256 |
+| Configured context length | 262,144 tokens |
+| Sliding window | 2,048 tokens |
+| QK multiplier | 1.75 |
+| Checkpoint step | 158,000 |
+| SFT updates | 1,000, starting from base step 157,000 |
+=== Snowball-Smartie-RL-2026.10.15.32-step14
+---
+license: openmdw-1.1
+base_model: open-athena/Grug-67B-A2B-Merge-Campaign2-DARE-TIES-02-2026.10.10
+tags:
+  - reinforcement-learning
+  - rlvr
+  - mixture-of-experts
+  - snowball
+---
+
+# Snowball Smartie RL: run 2026.10.15.32, step 14
+
+Research artifact. This model has not been properly tested or evaluated and is not necessarily secure. Use at your own risk in production settings.
+
+This is the best surviving checkpoint of run `2026.10.15.32` ranked by the recorded native validation metric `eval/all/pass_at_1`: **50.22% at step 14**. The historical maximum was **50.33% at step 12**, but that checkpoint had already been removed by rolling retention before export. Step 14 was the highest-scoring retained checkpoint. It is not the historical best checkpoint.
+
+## Training and evaluation
+
+The initializer is [Grug-67B-A2B Merge Campaign2 DARE-TIES-02](https://huggingface.co/open-athena/Grug-67B-A2B-Merge-Campaign2-DARE-TIES-02-2026.10.10), revision `153f5369f69a0c0a7203779099ec94e98c66748f`. Training uses asynchronous RLOO-N with truncated importance sampling, a learning rate of `4e-6`, 512 accepted prompt groups per update and 16 responses per group. RLOO-N is a leave-one-out policy-gradient estimator that treats masked infrastructure failures as neutral and excludes them from the reward baseline. The policy has completed 14 updates. Policy parallelism is tensor parallelism 1, pipeline parallelism 2, and expert parallelism 16 on 64 H100 GPUs, with 48 separate inference GPUs during training. The export conversion uses only the 64 policy GPUs.
+
+The source dataset has 69,487 tasks: 12,123 NVIDIA Nemotron tasks (calendar, competitive coding, Reasoning Gym, STEM multiple-choice) and 57,364 structural closure tasks. The run has `shuffle: false`; NVIDIA rows precede structural rows. The file proportions therefore do not describe each optimizer batch, and this checkpoint should not be represented as a successful balanced joint-domain run. Admission and loss masking also affect which tasks contribute updates. Exact per-cohort training exposure through step 14 was not reconstructed for this report.
+
+The native validation set contains 667 NVIDIA tasks and 243 structural tasks. Structural closure means closing required syntax, such as JSON brackets or tool-call delimiters, while preserving required content. Each task has one sampled response. `eval/all/pass_at_1` uses explicit verifier pass verdicts where present and otherwise positive outcome reward, so partial-credit tasks can count as passing. Missing/unscored outcomes remain in the fixed denominator. This is a repeatedly inspected development validation set, not an independent final evaluation.
+
+| Native validation measure | Initializer | Exported step 14 |
+|---|---:|---:|
+| Combined pass@1 (%) | 41.21 | 50.22 |
+| NVIDIA mean outcome reward (%) | 40.59 | 55.50 |
+| Structural mean outcome reward (%) | 39.09 | 32.92 |
+
+The initializer column is the run's step-0 evaluation on the same fixed native task panel. Mean outcome reward is the per-task verifier reward multiplied by 100 and averaged over the full cohort, with missing grades contributing zero. It allows partial credit and is not the fraction of fully successful tasks. Sampling and token limits are recorded under `skyrl.generator.sampling_params`, `skyrl.generator.eval_sampling_params`, and `skyrl.context_budget` in the submitted resolved config.
+
+The separate inline BFCL-Parity, SWE-bench Verified, and OT-TBLite evaluations encountered endpoint errors and timeouts. They do not establish valid benchmark performance for this checkpoint. Structural reward regressed while NVIDIA reward improved. No complete independent evaluation sweep is claimed for this export.
+
+## Provenance report
+
+### Starting checkpoint and lineage
+
+Run `.32` started from [open-athena/Grug-67B-A2B-Merge-Campaign2-DARE-TIES-02-2026.10.10 at revision `153f5369f69a0c0a7203779099ec94e98c66748f`](https://huggingface.co/open-athena/Grug-67B-A2B-Merge-Campaign2-DARE-TIES-02-2026.10.10/tree/153f5369f69a0c0a7203779099ec94e98c66748f). It used a fresh optimizer, `resume_mode: none`, and no training-state resume path. This export contains the weights after 14 optimizer updates in that run. It does not incorporate updates from later Smartie runs.
+
+The starting checkpoint is itself a weight merge. Its [pinned model card](https://huggingface.co/open-athena/Grug-67B-A2B-Merge-Campaign2-DARE-TIES-02-2026.10.10/blob/153f5369f69a0c0a7203779099ec94e98c66748f/README.md) and [merge provenance](https://huggingface.co/open-athena/Grug-67B-A2B-Merge-Campaign2-DARE-TIES-02-2026.10.10/blob/153f5369f69a0c0a7203779099ec94e98c66748f/merge-provenance.json) identify these parents:
+
+| Role in the starting merge | Pinned parent checkpoint |
+| --- | --- |
+| Base | [Grug-67B-A2B-Antidoom-RLVR1-Step12-2026.10.02, `50fe2f488aee7730bbccc721024b35229075602e`](https://huggingface.co/open-athena/Grug-67B-A2B-Antidoom-RLVR1-Step12-2026.10.02/tree/50fe2f488aee7730bbccc721024b35229075602e) |
+| Specialist labeled NUPA in the merge record | [Snowball-67B-A2B-10T-Mixed-RLVR-Sync-Step92, `fdc3c3c5fff489d3fb04dcbc2387c179b1bf3fab`](https://huggingface.co/open-athena/Snowball-67B-A2B-10T-Mixed-RLVR-Sync-Step92/tree/fdc3c3c5fff489d3fb04dcbc2387c179b1bf3fab) |
+| BFCL specialist | [Grug-67B-A2B-Antidoom-RLVR1-Reference-KL-Step20-2026.10.04, `fd07ef0f2b78a83099a0042e59c00de986e7b647`](https://huggingface.co/open-athena/Grug-67B-A2B-Antidoom-RLVR1-Reference-KL-Step20-2026.10.04/tree/fd07ef0f2b78a83099a0042e59c00de986e7b647) |
+
+These are merge inputs to the initializer. The training data and W&B records below describe the subsequent `.32` RL run; they are not a complete training history for all merge parents.
+
+### Exact training and validation data
+
+The submitted data identity is `users/benfeuer/datasets/smartie-mixed@2026.10.15.4:07d500be`. The exact native training and validation task files are now public in [open-athena/Snowball-Smartie-RL-2026.10.15.32-Data](https://huggingface.co/datasets/open-athena/Snowball-Smartie-RL-2026.10.15.32-Data/tree/cb728a7636caad3fc6fa6b6ba85a49194d9d69a3). Both files are byte-identical to the original archived inputs. These are task inputs for online RL, not precomputed DPO pairs. The [screening record](https://huggingface.co/datasets/open-athena/Snowball-Smartie-RL-2026.10.15.32-Data/blob/cb728a7636caad3fc6fa6b6ba85a49194d9d69a3/audit.json) covers every row, decoded embedded resource and stored structural token prompt; no identified Claude Code scaffold or credential matches were found. The separate raw trace and log archives remain private.
+
+| Artifact | Rows | Exact HF file |
+| --- | ---: | --- |
+| Training tasks | 69,487 | [train.parquet (public)](https://huggingface.co/datasets/open-athena/Snowball-Smartie-RL-2026.10.15.32-Data/blob/cb728a7636caad3fc6fa6b6ba85a49194d9d69a3/train.parquet) |
+| Native development validation | 910 | [validation.parquet (public)](https://huggingface.co/datasets/open-athena/Snowball-Smartie-RL-2026.10.15.32-Data/blob/cb728a7636caad3fc6fa6b6ba85a49194d9d69a3/validation.parquet) |
+| Builder and selection manifest | — | [manifest.json (public)](https://huggingface.co/datasets/open-athena/Snowball-Smartie-RL-2026.10.15.32-Data/blob/cb728a7636caad3fc6fa6b6ba85a49194d9d69a3/source-manifest.json) |
+
