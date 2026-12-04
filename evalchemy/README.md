@@ -1,5 +1,9 @@
 # Evalchemy port
 
+Obsolete: Marin no longer has `vendor/evalchemy`, and its scorers now live in
+`lib/taskcompendium`, so these patches apply only to the old commit below. They
+are kept as the record of the source that the pilot used.
+
 Three commits that add ConvIF as a source in Marin's vendored Evalchemy,
 `vendor/evalchemy` in [marin-community/marin](https://github.com/marin-community/marin).
 They apply to Marin `57e6418` with `git am`; `--keep-non-patch` keeps the
